@@ -1,0 +1,57 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "sqlite": "3.55.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "logical_cpu_count_reported": 9
+  },
+  "observations_per_fresh_database": 100,
+  "trials": 5,
+  "method": "Sequential synchronous in-process WSGI, JSON serialization included; no HTTP socket or network.",
+  "measurements": {
+    "login": {
+      "samples": 5,
+      "median_ms": 86.876,
+      "p95_ms": 98.917,
+      "max_ms": 98.917
+    },
+    "ingest": {
+      "samples": 5,
+      "median_ms": 3.028,
+      "p95_ms": 3.147,
+      "max_ms": 3.147
+    },
+    "duplicate": {
+      "samples": 5,
+      "median_ms": 2.299,
+      "p95_ms": 2.464,
+      "max_ms": 2.464
+    },
+    "timeline": {
+      "samples": 5,
+      "median_ms": 1.511,
+      "p95_ms": 1.69,
+      "max_ms": 1.69
+    },
+    "review": {
+      "samples": 500,
+      "median_ms": 0.29,
+      "p95_ms": 0.426,
+      "max_ms": 3.769
+    },
+    "events": {
+      "samples": 5,
+      "median_ms": 1.571,
+      "p95_ms": 2.191,
+      "max_ms": 2.191
+    },
+    "logout": {
+      "samples": 5,
+      "median_ms": 0.293,
+      "p95_ms": 0.321,
+      "max_ms": 0.321
+    }
+  },
+  "ingest_observations_per_second": 33261.3,
+  "review_observations_per_second": 3063.24
+}
