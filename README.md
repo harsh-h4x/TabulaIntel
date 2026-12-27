@@ -140,7 +140,7 @@ sequence of genuine browser screenshots, not continuous video and not live incid
 
 Artifact SHA-256: `8b7ad89d579e99c65a931be6f04a39b14c691a3a78388c9e448507b4aa64e30b`.
 
-## Authenticated ARGUS service (v0.3.0)
+## Authenticated ARGUS service (v0.3.1)
 
 ARGUS includes a durable single-workspace service alongside the existing
 browser-local demo and CLI. Named local accounts have administrator, analyst
@@ -172,7 +172,7 @@ or review; reopening the service preserves cases, sessions and reviews.
 
 The localhost API exposes `/health`, `/api/login`, `/api/logout`,
 `/api/campaigns`, `/api/ingest`, `/api/review`, `/api/timeline`,
-`/api/events` and `/api/brief`. Login issues a short-lived bearer token;
+`/api/events` and `/api/brief`. It also exposes `GET /api/publisher` and `POST /api/publisher/refresh`. Login issues a short-lived bearer token;
 other API routes require it. Writes require the analyst/admin role, API
 review timestamps are server UTC, JSON bodies are limited to 1 MiB, and the
 service restricts browser resources to same-origin. GET timeline/events/brief
@@ -193,5 +193,24 @@ if deploying beyond loopback, and enforce upstream request-rate controls.
 Accounts share one workspace—not tenant isolation. No SSO, MFA, immutable
 audit ledger, external identity provider, high-availability service, or live
 threat telemetry is claimed. The static hosted workbench remains separate,
-with its optional official aggregate repository-metadata status check; the
-authenticated service itself makes no external network request.
+with its optional official aggregate repository-metadata status check; the authenticated service also has an explicit opt-in publisher metadata refresh described below.
+
+### Official public publisher status
+
+Authenticated users may read the cached official CISA KEV mirror repository
+metadata, and admin/analyst accounts may explicitly refresh it. The backend
+uses one fixed HTTPS GitHub repository metadata endpoint; no arbitrary URL,
+catalog listing, actual CVE/item data, target coordinates, credential or
+private evidence is sent or displayed. It verifies the publisher repository
+name, bounds the response at 128 KiB, rejects redirects, uses an eight-second
+socket timeout and a shared five-minute database cache with a refresh lease.
+The UI shows mirror push time, last checked time, last successful check and
+error/freshness status. This is repository freshness, not an advisory
+publication date, record count, incident feed or independent attribution.
+A failed check preserves prior successful metadata visibly marked not current.
+
+For owner-hosted service deployment use persistent volume storage and TLS in
+front of the container. Stateless function hosting (including Vercel's
+ephemeral filesystem) is **not** a compatible durable SQLite deployment.
+A verified production PostgreSQL migration, real account administration,
+tenant isolation and operational monitoring are future work, not implemented.

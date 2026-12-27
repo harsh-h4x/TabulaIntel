@@ -55,3 +55,15 @@ class ServiceTests(unittest.TestCase):
   old=str(Path(self.tmp.name)/"legacy.sqlite")
   db=db_open(old);import_report(db,Path(__file__).resolve().parents[1]/"examples"/"argus-report.json");db.close()
   db=connection(old);self.assertEqual(db.execute("SELECT count(*) FROM argus_observation").fetchone()[0],2);db.close()
+ def test_authenticated_publisher_cache_and_roles(self):
+  calls=[]
+  def mock():calls.append(1);return "2026-12-23T19:50:15+00:00"
+  self.app=application(self.path,publisher_fetcher=mock)
+  self.assertEqual(self.req("GET","/api/publisher")[0],401)
+  viewer=self.auth("reader")
+  self.assertEqual(self.req("POST","/api/publisher/refresh",{},viewer)[0],403)
+  t=self.auth()
+  self.assertEqual(self.req("POST","/api/publisher/refresh",{"url":"anything"},t)[0],400)
+  self.assertEqual(self.req("POST","/api/publisher/refresh",{},t)[0],200)
+  self.assertEqual(self.req("GET","/api/publisher",token=viewer)[1]["mirror_pushed_at"],"2026-12-23T19:50:15+00:00")
+  self.req("POST","/api/publisher/refresh",{},t);self.assertEqual(len(calls),1)

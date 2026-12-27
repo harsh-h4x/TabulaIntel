@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server, WSGIRequestHandler
 from .argus import db_open, import_report, record_review, timeline, events, brief
+from .publisher import migrate as migrate_publisher,status as publisher_status,refresh as publisher_refresh,fetch_metadata
 
 ROLES={"admin","analyst","viewer"}
 ITERATIONS=600_000
@@ -24,6 +25,7 @@ def connection(path):
         db.execute("CREATE TABLE IF NOT EXISTS argus_sessions (token_hash TEXT PRIMARY KEY,username TEXT NOT NULL,expires INTEGER NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS argus_login_limits (username TEXT PRIMARY KEY,attempts INTEGER NOT NULL,until INTEGER NOT NULL)")
         db.execute("INSERT OR IGNORE INTO argus_service_meta VALUES ('schema_version','1')")
+        migrate_publisher(db)
     return db
 
 def user_id(value):
@@ -96,7 +98,7 @@ def body_json(env):
     if not isinstance(obj,dict):raise ValueError("object required")
     return obj,raw
 
-def application(path):
+def application(path, publisher_fetcher=fetch_metadata):
     # Fail fast if database cannot be opened or migrated.
     db=connection(path);db.close()
     def app(env,start):
@@ -119,6 +121,12 @@ def application(path):
             if method=="POST" and route=="/api/logout":
                 with db:db.execute("DELETE FROM argus_sessions WHERE token_hash=?",(actor["token_hash"],))
                 return response(start,"200 OK",{"status":"signed_out"})
+            if method=="GET" and route=="/api/publisher":return response(start,"200 OK",publisher_status(db))
+            if method=="POST" and route=="/api/publisher/refresh":
+                if actor["role"] not in {"admin","analyst"}:return response(start,"403 Forbidden",{"error":"Write permission required"})
+                x,_=body_json(env)
+                if x:raise ValueError("No refresh parameters allowed")
+                return response(start,"200 OK",publisher_refresh(db,publisher_fetcher))
             if method=="GET" and route=="/api/campaigns":
                 ids=sorted({json.loads(r["payload"])["campaign_id"] for r in db.execute("SELECT payload FROM argus_observation")})
                 return response(start,"200 OK",{"campaigns":ids})
