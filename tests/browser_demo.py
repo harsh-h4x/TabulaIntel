@@ -10,7 +10,9 @@ base=Path(__file__).resolve().parents[1]
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(base/"docs")))
 Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN","/usr/bin/chromium"),headless=True,args=["--no-sandbox"])
+    binary=os.environ.get("CHROMIUM_BIN")
+    b=p.chromium.launch(executable_path=binary,headless=True,args=["--no-sandbox"])
+    (base/"docs/media").mkdir(parents=True,exist_ok=True)
     page=b.new_page(viewport={"width":1440,"height":1020},device_scale_factor=1)
     page.goto(f"http://127.0.0.1:{server.server_port}/",wait_until="networkidle")
     page.locator("#fixture").click()
@@ -35,3 +37,7 @@ with sync_playwright() as p:
     b.close()
 server.shutdown()
 print("Browser scenario passed: import, dedup, review, event export, expiry exclusion")
+
+from PIL import Image
+frames=[Image.open(base/"docs/media"/p).convert("RGB").resize((1008,714)) for p in ("argus-intake.png","argus-review.png")]
+frames[0].save(base/"docs/media/argus-workflow.gif",save_all=True,append_images=frames[1:],duration=[1800,2300],loop=0,optimize=True)

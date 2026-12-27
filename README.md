@@ -116,8 +116,7 @@ serialization (ISO millisecond timestamps), and are **not interchangeable** with
 Python's ID codec. Input JSON parsing follows browser JSON.parse behavior; use the
 strict Python importer for duplicate-key rejection. Export schemas interoperate
 at the event-field level only. Evidence IDs identify observations, not authenticated
-sources. No third-party resources, analytics, calls to external APIs, maps of
-infrastructure, or paid services are used.
+sources. No analytics, maps of infrastructure or paid services are used. An optional explicit button checks only the official CISA KEV mirror repository metadata at a fixed public GitHub API URL. A successful response displays last repository push time and check time, not catalog contents or publication date. No advisory data, target or private evidence is fetched or transmitted. It omits credentials, uses an eight-second timeout, and visibly reports unavailability rather than stale success. GitHub API rate limits apply.
 
 Tests: `node tests/browser_model_test.cjs` exercises the actual UI JS functions
 under a DOM double (does not verify rendering). The separate rendered-browser
