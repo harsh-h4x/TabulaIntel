@@ -124,3 +124,21 @@ scenario `python tests/browser_demo.py` requires Python Playwright and a working
 Chromium executable (CHROMIUM_BIN environment variable); it records genuine
 screenshots during fixture import and review. Do not treat browser model tests
 as rendered-browser evidence.
+
+### Browser fixture walkthrough
+
+[Open the hosted ARGUS workbench](https://harsh-h4x.github.io/demos/argus/).
+
+These captures were produced by the actual Chromium workflow on the fictional
+fixture, in [successful run 52096357771](https://github.com/harsh-h4x/TabulaIntel/actions/runs/52096357771) (source commit `e0a72804a4211a6677fedd6ab7007424fe62ea69`).
+The test imports, deduplicates, records analyst review, downloads the accepted
+event, and confirms expiration excludes it. The animated file is a two-frame
+sequence of genuine browser screenshots, not continuous video and not live incident records.
+
+![ARGUS fixture intake](docs/media/argus-intake.png)
+
+![ARGUS reviewed evidence](docs/media/argus-review.png)
+
+![ARGUS fixture walkthrough, two captured frames](docs/media/argus-workflow.gif)
+
+Artifact SHA-256: `8b7ad89d579e99c65a931be6f04a39b14c691a3a78388c9e448507b4aa64e30b`.
