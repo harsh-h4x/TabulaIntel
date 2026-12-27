@@ -139,3 +139,59 @@ sequence of genuine browser screenshots, not continuous video and not live incid
 ![ARGUS fixture walkthrough, two captured frames](docs/media/argus-workflow.gif)
 
 Artifact SHA-256: `8b7ad89d579e99c65a931be6f04a39b14c691a3a78388c9e448507b4aa64e30b`.
+
+## Authenticated ARGUS service (v0.3.0)
+
+ARGUS includes a durable single-workspace service alongside the existing
+browser-local demo and CLI. Named local accounts have administrator, analyst
+or viewer permissions; only administrators/analysts may ingest or review.
+Review identity comes from the authenticated session, not client input. Passwords
+are PBKDF2-SHA256 salted verifiers; session tokens are generated randomly,
+stored as hashes, expire after eight hours and can be revoked by signing out.
+SQLite stores records, review history, credentials and sessions. Starting the
+service adds versioned authentication tables without rewriting existing ARGUS
+observations. Browser tokens are held in memory, not localStorage.
+
+### Start the service locally
+
+```sh
+python -m pip install .
+argus-service --db workspace.sqlite create-user analyst --role analyst
+argus-service --db workspace.sqlite create-user viewer --role viewer
+argus-service --db workspace.sqlite serve
+```
+
+The account creation commands securely prompt for distinct passwords (12+
+characters); no default credentials or environment-embedded passwords are provided.
+Open http://127.0.0.1:8080 and sign in. Import the supplied fictional
+`examples/argus-report.json` through the UI, load `TRAINING-01`, save a review
+and download the reviewed events. A viewer can inspect/export but cannot ingest
+or review; reopening the service preserves cases, sessions and reviews.
+
+### API and deployment
+
+The localhost API exposes `/health`, `/api/login`, `/api/logout`,
+`/api/campaigns`, `/api/ingest`, `/api/review`, `/api/timeline`,
+`/api/events` and `/api/brief`. Login issues a short-lived bearer token;
+other API routes require it. Writes require the analyst/admin role, API
+review timestamps are server UTC, JSON bodies are limited to 1 MiB, and the
+service restricts browser resources to same-origin. GET timeline/events/brief
+take explicit campaign and as_of parameters. This service does not query live
+targets or automatically collect third-party evidence.
+
+```sh
+docker build -t argus-service .
+docker volume create argus-data
+docker run --rm -it -v argus-data:/data argus-service create-user analyst --role analyst
+docker run --rm -p 127.0.0.1:8080:8080 -v argus-data:/data argus-service
+```
+
+Container runs as a non-root user; durable SQLite data is in its named volume.
+This is a local/reference service, not a public production deployment. Keep
+the volume private, protect backups, use TLS and a production-grade WSGI proxy
+if deploying beyond loopback, and enforce upstream request-rate controls.
+Accounts share one workspace—not tenant isolation. No SSO, MFA, immutable
+audit ledger, external identity provider, high-availability service, or live
+threat telemetry is claimed. The static hosted workbench remains separate,
+with its optional official aggregate repository-metadata status check; the
+authenticated service itself makes no external network request.

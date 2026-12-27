@@ -1,0 +1,7 @@
+.git
+*.sqlite
+*.db
+*.whl
+*.zip
+__pycache__
+docs/media
