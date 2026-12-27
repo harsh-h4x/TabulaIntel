@@ -82,3 +82,19 @@ class ServiceTests(unittest.TestCase):
   db=connection(str(Path(self.tmp.name)/"badbootstrap.sqlite"))
   with self.assertRaises(ValueError):bootstrap_owner(db,"owner","short")
   self.assertEqual(db.execute("SELECT count(*) FROM argus_users").fetchone()[0],0);db.close()
+
+ def test_catalog_aggregate_api_and_roles(self):
+  from test_catalog_metrics import aggregate
+  calls=[]
+  def mock():calls.append(1);return aggregate()
+  self.app=application(self.path,catalog_fetcher=mock)
+  self.assertEqual(self.req("GET","/api/catalog")[0],401)
+  viewer=self.auth("reader")
+  self.assertEqual(self.req("POST","/api/catalog/refresh",{},viewer)[0],403)
+  t=self.auth()
+  self.assertEqual(self.req("POST","/api/catalog/refresh",{"url":"anything"},t)[0],400)
+  self.assertEqual(self.req("POST","/api/catalog/refresh",{},t,query="url=anything")[0],400)
+  self.assertEqual(self.req("POST","/api/catalog/refresh",{},t)[1]["metrics"],aggregate())
+  self.app=application(self.path,catalog_fetcher=mock)
+  self.assertEqual(self.req("GET","/api/catalog",token=viewer)[1]["metrics"],aggregate())
+  self.req("POST","/api/catalog/refresh",{},t);self.assertEqual(len(calls),1)

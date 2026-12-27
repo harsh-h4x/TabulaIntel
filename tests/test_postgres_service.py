@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from tabulaintel.service import connection,create_user,application,bootstrap_owner,login
 import secrets
+from test_catalog_metrics import aggregate
 URL=os.getenv("ARGUS_TEST_POSTGRES_URL")
 @unittest.skipUnless(URL,"Postgres integration requires dedicated ephemeral test URL")
 class PostgresServiceTests(unittest.TestCase):
@@ -15,7 +16,7 @@ class PostgresServiceTests(unittest.TestCase):
   create_user(db,"pg-analyst","temporary-test-password","analyst");create_user(db,"pg-reader","temporary-test-password","viewer");db.close()
   calls=[]
   def fetch():calls.append(1);return "2026-12-23T19:50:15+00:00"
-  app=application(URL,publisher_fetcher=fetch)
+  app=application(URL,publisher_fetcher=fetch,catalog_fetcher=aggregate)
   def req(method,path,data=None,token="",query=""):
    raw=b"" if data is None else json.dumps(data).encode()
    env={"REQUEST_METHOD":method,"PATH_INFO":path,"QUERY_STRING":query,"CONTENT_TYPE":"application/json","CONTENT_LENGTH":str(len(raw)),"wsgi.input":io.BytesIO(raw),"HTTP_AUTHORIZATION":"Bearer "+token if token else ""}
@@ -34,7 +35,10 @@ class PostgresServiceTests(unittest.TestCase):
   self.assertEqual(req("POST","/api/review",{"id":rows[0]["id"],"status":"accepted","rationale":"Fictional review"},token)[0],200)
   self.assertEqual(req("POST","/api/publisher/refresh",{},token)[0],200)
   self.assertEqual(req("POST","/api/publisher/refresh",{},token)[0],200);self.assertEqual(len(calls),1)
-  app=application(URL,publisher_fetcher=fetch)
+  self.assertEqual(req("POST","/api/catalog/refresh",{},viewer)[0],403)
+  self.assertEqual(req("POST","/api/catalog/refresh",{},token)[1]["metrics"],aggregate())
+  app=application(URL,publisher_fetcher=fetch,catalog_fetcher=aggregate)
+  self.assertEqual(req("GET","/api/catalog",token=viewer)[1]["metrics"],aggregate())
   self.assertEqual(len(req("GET","/api/events",token=viewer,query=q)[1]),1)
   self.assertEqual(req("GET","/api/publisher",token=viewer)[1]["mirror_pushed_at"],"2026-12-23T19:50:15+00:00")
   self.assertEqual(req("POST","/api/logout",{},token)[0],200)

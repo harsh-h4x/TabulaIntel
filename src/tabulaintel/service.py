@@ -8,6 +8,7 @@ from wsgiref.simple_server import make_server, WSGIRequestHandler
 from .argus import db_open, import_report, record_review, timeline, events, brief
 from .publisher import migrate as migrate_publisher,status as publisher_status,refresh as publisher_refresh,fetch_metadata
 from .storage import migration_lock
+from .catalog_metrics import migrate as migrate_catalog, status as catalog_status, refresh as catalog_refresh, fetch_metrics
 
 ROLES={"admin","analyst","viewer"}
 ITERATIONS=600_000
@@ -28,6 +29,7 @@ def connection(path):
         db.execute("CREATE TABLE IF NOT EXISTS argus_login_limits (username TEXT PRIMARY KEY,attempts INTEGER NOT NULL,until BIGINT NOT NULL)")
         db.execute("INSERT INTO argus_service_meta VALUES ('schema_version','1') ON CONFLICT DO NOTHING")
         migrate_publisher(db)
+        migrate_catalog(db)
     return db
 
 def user_id(value):
@@ -117,7 +119,7 @@ def body_json(env):
     if not isinstance(obj,dict):raise ValueError("object required")
     return obj,raw
 
-def application(path, publisher_fetcher=fetch_metadata, bootstrap=None):
+def application(path, publisher_fetcher=fetch_metadata, bootstrap=None, catalog_fetcher=fetch_metrics):
     # Fail fast if database cannot be opened or migrated.
     db=connection(path)
     try:
@@ -149,6 +151,12 @@ def application(path, publisher_fetcher=fetch_metadata, bootstrap=None):
                 x,_=body_json(env)
                 if x:raise ValueError("No refresh parameters allowed")
                 return response(start,"200 OK",publisher_refresh(db,publisher_fetcher))
+            if method=="GET" and route=="/api/catalog":return response(start,"200 OK",catalog_status(db))
+            if method=="POST" and route=="/api/catalog/refresh":
+                if actor["role"] not in {"admin","analyst"}:return response(start,"403 Forbidden",{"error":"Write permission required"})
+                x,_=body_json(env)
+                if x or env.get("QUERY_STRING"):raise ValueError("No refresh parameters allowed")
+                return response(start,"200 OK",catalog_refresh(db,catalog_fetcher))
             if method=="GET" and route=="/api/campaigns":
                 ids=sorted({json.loads(r["payload"])["campaign_id"] for r in db.execute("SELECT payload FROM argus_observation")})
                 return response(start,"200 OK",{"campaigns":ids})

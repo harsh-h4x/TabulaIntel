@@ -15,12 +15,13 @@ flowchart TB
     L --> N["Normalize report / hash / deduplicate"]
     L --> R["Human review / server actor and timestamp"]
     L --> T["As-of timeline / expiry filter"]
-    L --> P["Publisher status / administrator or analyst refresh"]
+    L --> P["Publisher and catalog aggregate status / administrator or analyst refresh"]
     N --> D[("SQLite or PostgreSQL")]
     R --> D
     T --> D
     P --> D
     P -. "Explicit, bounded HTTPS refresh" .-> G
+    P -. "Aggregate-only fixed mirror refresh" .-> K["Official CISA catalog mirror"]
     T --> E["Reviewed unexpired event JSON / intelligence brief"]
   end
 ```
@@ -32,7 +33,7 @@ flowchart TB
 - Reports contain declared observation types and source labels. Intake stores normalized observations, receipt digests and review history separately. A digest identifies supplied evidence; it is not independent validation of source claims.
 - Review identity and time come from the authenticated user and server. Timeline queries use an explicit cutoff. Events export only reviewed, accepted, unexpired observations.
 - The database layer provides SQLite and PostgreSQL adapters. Schema migrations are guarded; initial owner bootstrap is optional and fail-closed. Hosted configuration requires verified database TLS.
-- Publisher refresh is fixed to official repository metadata, bounded and cached, and exposes timestamps, not threat catalog contents or targeting data. It is not a live detection feed.
+- Publisher refresh exposes official repository metadata and timestamps. A separate catalog refresh validates the fixed CISA-maintained mirror and stores only aggregate totals, source release/attempt/success timing, age buckets and known/unknown ransomware-use counts; it never stores or returns raw records or targeting data. Both are bounded, cached, explicit, and not live detection feeds.
 
 ## Performance and limits
 

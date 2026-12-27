@@ -1,12 +1,12 @@
 # ARGUS Intelligence (TabulaIntel)
 
-A threat-intelligence case workbench with a persistent evidence register, authenticated analyst review and exportable timelines, briefs and reviewed events. Administrator, analyst and viewer roles control writes. SQLite is the local storage path; PostgreSQL is available for configured hosting. The optional CISA KEV integration checks only official publisher-repository metadata and freshness—not catalog entries or a live intelligence feed.
+A threat-intelligence case workbench with a persistent evidence register, authenticated analyst review and exportable timelines, briefs and reviewed events. Administrator, analyst and viewer roles control writes. SQLite is the local storage path; PostgreSQL is available for configured hosting. The authenticated workspace can retrieve and summarize an official CISA KEV catalog snapshot: total records, age buckets and ransomware-use counts, alongside the existing publisher-repository freshness check. Individual source entries are not stored or exposed.
 
 [Static browser walkthrough](https://harsh-h4x.github.io/demos/argus/)
 
 [Architecture diagram](docs/ARCHITECTURE.md) · [Local benchmark and reproducibility](benchmarks/README.md)
 
-No public backend deployment is verified. Input uses a custom schema for supplied, authorized sanitized observations; no target discovery, scraping, live threat collection or STIX/TAXII integration.
+No public backend deployment is verified. Input uses a custom schema for supplied, authorized sanitized observations; no target discovery, active scanning, individual catalog-entry enrichment or STIX/TAXII integration.
 
 ## Authenticated ARGUS service (v0.4.0)
 
@@ -63,6 +63,16 @@ Accounts share one workspace—not tenant isolation. No SSO, MFA, immutable
 audit ledger, external identity provider, high-availability service, or live
 threat telemetry is claimed. The static hosted workbench remains separate,
 with its optional official aggregate repository-metadata status check; the authenticated service also has an explicit opt-in publisher metadata refresh described below.
+
+### CISA catalog metrics (authenticated workspace)
+
+Administrators and analysts may explicitly refresh a fixed public JSON feed from the [official CISA-maintained KEV mirror](https://github.com/cisagov/kev-data); viewers may only read previously stored aggregates. The projection contains the release timestamp, catalog total, age buckets (days from inclusion to release) and known/unknown ransomware-use totals. Unknown is not proof of absence. It is a governance indicator, not an organization-specific risk assessment or incident detection feed. Raw catalog rows, identifiers, products, URLs, descriptions and actions are neither persisted nor returned. The public static demo remains separate.
+
+- **GET /api/catalog**: authenticated cached aggregate and freshness metadata.
+- **POST /api/catalog/refresh**: analyst/admin only; empty JSON object, no URL or parameters. Shared five-minute cooldown and bounded refresh lease; HTTPS only, no redirects, 5 MiB cap, timeouts and strict aggregate validation.
+- A failed refresh preserves the previous successful result, marked stale, with attempt and success timestamps and a generic error.
+
+An independent source read and this Python connector's live runtime check on 2026-12-27 (UTC) both returned 1,867 catalog records, release 2026-12-23T17:48:01.4745Z, with 366 known and 1,501 unknown ransomware-use labels. Addition-age totals at release were 77 (0–30 days), 69 (31–90), 238 (91–365) and 1,483 (over 365). This is an observed public source snapshot, not a deployed ARGUS result or a claim about current organizational exposure. CI uses fictional catalog inputs; actual network availability can vary.
 
 ### Official public publisher status
 
