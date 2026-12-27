@@ -49,7 +49,7 @@ grade is an analyst-supplied label not computed from external evidence. Files up
 2 MiB and 1000 records; field lengths are bounded, duplicate JSON keys rejected.
 No hidden network calls. HTML escapes input. SQLite statements are parameterized.
 
-## Recruiter demo / limits
+## Analyst demo / limits
 
 - Load fictional case and rerun import; show duplicate detection.
 - Inspect source/time and confidence; explain why unverified evidence stays pending.
@@ -60,10 +60,6 @@ Prototype does not provide enterprise authentication, tenant isolation, encrypti
 immutable audit logs, live source validation, STIX interoperability, or regulated
 case-management compliance. Reviewer names are local annotations, not identity attestation.
 Store authorized input and outputs using organizational data handling procedures.
-
-CV: "Built a local Python/SQLite intelligence-evidence review prototype with bounded
-JSON validation, deduplication, chronological evidence tracking, human review decisions,
-and portable HTML and intelligence-brief exports; demonstrated with synthetic fixtures."
 
 ## ARGUS analyst workflow (v0.2.0)
 
@@ -103,3 +99,29 @@ remain local private input. All scoring, review decisions and expiry values
 are user supplied; the system does not infer attribution, verify identities
 or generate offensive actions. Enterprise access controls, immutable audit,
 source verification, SOC integration and retention policies remain future work.
+
+## Browser workbench
+
+The static site under `docs/index.html` is a real browser interface for local
+intake, deduplication, review history, expiry and shared-event export. No account
+or API key is needed; use HTTPS on a static host or serve the directory on
+localhost (`python -m http.server --directory docs 8000`). Load the fictional
+exercise, complete the reviewer and rationale fields, record an explicit review,
+then download the reviewed event JSON. Reference Desk links are ordinary official
+resource links, not a feed or live enrichment service.
+
+Browser records stay in session memory; refreshing closes the workbench and clears
+inputs. Browser IDs use Web Crypto SHA-256 over the browser's canonical JSON
+serialization (ISO millisecond timestamps), and are **not interchangeable** with
+Python's ID codec. Input JSON parsing follows browser JSON.parse behavior; use the
+strict Python importer for duplicate-key rejection. Export schemas interoperate
+at the event-field level only. Evidence IDs identify observations, not authenticated
+sources. No third-party resources, analytics, calls to external APIs, maps of
+infrastructure, or paid services are used.
+
+Tests: `node tests/browser_model_test.cjs` exercises the actual UI JS functions
+under a DOM double (does not verify rendering). The separate rendered-browser
+scenario `python tests/browser_demo.py` requires Python Playwright and a working
+Chromium executable (CHROMIUM_BIN environment variable); it records genuine
+screenshots during fixture import and review. Do not treat browser model tests
+as rendered-browser evidence.

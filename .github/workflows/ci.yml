@@ -21,3 +21,12 @@ jobs:
       - run: tabulaintel --db case.db export LAB-001 --format brief
       - run: argus-intel --db argus.db ingest examples/argus-report.json
       - run: argus-intel --db argus.db timeline TRAINING-01 --as-of 2026-12-27T10:00:00Z
+  browser-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/argus.js
+      - run: node tests/browser_model_test.cjs
