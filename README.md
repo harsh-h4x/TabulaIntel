@@ -241,3 +241,23 @@ A dedicated hosted CI job runs the actual PostgreSQL adapter against an
 ephemeral test database. It executes login, viewer restrictions, deduplicated
 case ingest, persisted review, cached publisher metadata and logout; no
 production database or real credentials are present in that job.
+
+### One-time hosted owner setup (v0.4.1)
+
+For a new empty PostgreSQL workspace, the WSGI adapter supports a one-time
+owner bootstrap using the hosting provider's secret environment configuration:
+
+- `ARGUS_BOOTSTRAP_USER`: the chosen initial admin username.
+- `ARGUS_BOOTSTRAP_PASSWORD`: an independently generated URL-safe random
+  secret of 43–128 characters. A password manager can generate and store a
+  suitable high-entropy password; do not commit or expose it.
+
+Both variables must be present or both absent. A malformed password or partial
+configuration fails initialization. The database lock guards concurrent account
+creation and bootstrap. Bootstrap creates one admin **only when no accounts
+exist**, and subsequent invocations never overwrite an existing user's
+password/role or create another account. After first successful sign-in as the
+initial admin, remove both bootstrap environment variables and redeploy. Use
+the secure local CLI with privately configured DATABASE_URL for subsequent
+account provisioning. Neither hosted provisioning nor actual hosted TLS routing
+has been performed by this repo.

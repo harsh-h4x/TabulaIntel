@@ -67,3 +67,18 @@ class ServiceTests(unittest.TestCase):
   self.assertEqual(self.req("POST","/api/publisher/refresh",{},t)[0],200)
   self.assertEqual(self.req("GET","/api/publisher",token=viewer)[1]["mirror_pushed_at"],"2026-12-23T19:50:15+00:00")
   self.req("POST","/api/publisher/refresh",{},t);self.assertEqual(len(calls),1)
+
+ def test_one_time_bootstrap_no_reset(self):
+  from tabulaintel.service import bootstrap_owner,login
+  import secrets
+  path=str(Path(self.tmp.name)/"bootstrap.sqlite")
+  db=connection(path);password=secrets.token_urlsafe(32)
+  self.assertTrue(bootstrap_owner(db,"initial-owner",password))
+  self.assertFalse(bootstrap_owner(db,"other-owner",secrets.token_urlsafe(32)))
+  self.assertFalse(bootstrap_owner(db,"initial-owner",secrets.token_urlsafe(32)))
+  self.assertEqual(login(db,"initial-owner",password)["role"],"admin");db.close()
+ def test_bootstrap_reject_short_secret(self):
+  from tabulaintel.service import bootstrap_owner
+  db=connection(str(Path(self.tmp.name)/"badbootstrap.sqlite"))
+  with self.assertRaises(ValueError):bootstrap_owner(db,"owner","short")
+  self.assertEqual(db.execute("SELECT count(*) FROM argus_users").fetchone()[0],0);db.close()

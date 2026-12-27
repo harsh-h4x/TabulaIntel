@@ -3,12 +3,16 @@ import io,json,os,unittest
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from urllib.parse import urlencode
-from tabulaintel.service import connection,create_user,application
+from tabulaintel.service import connection,create_user,application,bootstrap_owner,login
+import secrets
 URL=os.getenv("ARGUS_TEST_POSTGRES_URL")
 @unittest.skipUnless(URL,"Postgres integration requires dedicated ephemeral test URL")
 class PostgresServiceTests(unittest.TestCase):
  def test_full_service_path(self):
-  db=connection(URL);create_user(db,"pg-analyst","temporary-test-password","analyst");create_user(db,"pg-reader","temporary-test-password","viewer");db.close()
+  db=connection(URL);owner_password=secrets.token_urlsafe(32)
+  self.assertTrue(bootstrap_owner(db,"pg-owner",owner_password));self.assertFalse(bootstrap_owner(db,"other-owner",secrets.token_urlsafe(32)))
+  self.assertFalse(bootstrap_owner(db,"pg-owner",secrets.token_urlsafe(32)));self.assertEqual(login(db,"pg-owner",owner_password)["role"],"admin")
+  create_user(db,"pg-analyst","temporary-test-password","analyst");create_user(db,"pg-reader","temporary-test-password","viewer");db.close()
   calls=[]
   def fetch():calls.append(1);return "2026-12-23T19:50:15+00:00"
   app=application(URL,publisher_fetcher=fetch)

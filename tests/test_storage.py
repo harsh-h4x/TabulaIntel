@@ -16,4 +16,15 @@ class StorageGuardTests(unittest.TestCase):
   states=[]
   with patch.dict(os.environ,{"DATABASE_URL":"local.db"}):
    body=b"".join(module.app({},lambda status,headers:states.append(status)))
-  self.assertEqual(states,["503 Service Unavailable"]);self.assertIn(b"verified TLS",body)
+  self.assertEqual(states,["503 Service Unavailable"]);self.assertIn(b"configuration unavailable",body)
+
+ def test_hosted_entrypoint_rejects_partial_bootstrap(self):
+  import importlib.util,os
+  from pathlib import Path
+  from unittest.mock import patch
+  spec=importlib.util.spec_from_file_location("argus_test_entry",Path(__file__).resolve().parents[1]/"api/index.py")
+  module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+  state=[]
+  with patch.dict(os.environ,{"DATABASE_URL":"postgresql://db.example.test/db?sslmode=verify-full&sslrootcert=system","ARGUS_BOOTSTRAP_USER":"owner"},clear=True):
+   module.app({},lambda status,headers:state.append(status))
+  self.assertEqual(state,["503 Service Unavailable"])

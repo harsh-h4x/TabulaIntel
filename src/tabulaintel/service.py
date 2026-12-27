@@ -1,6 +1,6 @@
 """Single-workspace durable ARGUS service with explicit local accounts."""
 from __future__ import annotations
-import argparse, getpass, hashlib, hmac, json, secrets, sqlite3, tempfile, time, os
+import argparse, getpass, hashlib, hmac, json, secrets, sqlite3, tempfile, time, os, re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -42,7 +42,24 @@ def create_user(db,name,pw,role):
     name=user_id(name)
     if role not in ROLES or not isinstance(pw,str) or not 12<=len(pw)<=256:raise ValueError("invalid password or role")
     salt=secrets.token_hex(16);verifier=password_hash(pw,salt)
-    with db:db.execute("INSERT INTO argus_users VALUES (?,?,?,?)",(name,salt,verifier,role))
+    with db:
+        if getattr(db,"postgres",False):migration_lock(db,1495031103)
+        else:db.execute("BEGIN IMMEDIATE")
+        db.execute("INSERT INTO argus_users VALUES (?,?,?,?)",(name,salt,verifier,role))
+
+def bootstrap_owner(db,name,pw):
+    """Create the initial admin only while the account table is empty."""
+    name=user_id(name)
+    if not isinstance(pw,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}",pw):
+        raise ValueError("Bootstrap needs a randomly generated URL-safe secret")
+    salt=secrets.token_hex(16);verifier=password_hash(pw,salt)
+    with db:
+        if getattr(db,"postgres",False):migration_lock(db,1495031103)
+        else:db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM argus_users LIMIT 1").fetchone():return False
+        db.execute("INSERT INTO argus_users VALUES (?,?,?,?)",(name,salt,verifier,"admin"))
+    return True
+
 
 def digest(token):return hashlib.sha256(token.encode()).hexdigest()
 
@@ -100,9 +117,12 @@ def body_json(env):
     if not isinstance(obj,dict):raise ValueError("object required")
     return obj,raw
 
-def application(path, publisher_fetcher=fetch_metadata):
+def application(path, publisher_fetcher=fetch_metadata, bootstrap=None):
     # Fail fast if database cannot be opened or migrated.
-    db=connection(path);db.close()
+    db=connection(path)
+    try:
+        if bootstrap is not None:bootstrap_owner(db,*bootstrap)
+    finally:db.close()
     def app(env,start):
         route=env.get("PATH_INFO","");method=env.get("REQUEST_METHOD","GET")
         if method=="GET" and route in {"/","/service.js","/service.css"}:
