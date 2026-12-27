@@ -31,7 +31,7 @@ jobs:
       - run: node --check docs/argus.js
       - run: node tests/browser_model_test.cjs
   rendered-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
