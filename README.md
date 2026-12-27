@@ -4,6 +4,8 @@ A threat-intelligence case workbench with a persistent evidence register, authen
 
 [Static browser walkthrough](https://harsh-h4x.github.io/demos/argus/)
 
+[Architecture diagram](docs/ARCHITECTURE.md) · [Local benchmark and reproducibility](benchmarks/README.md)
+
 No public backend deployment is verified. Input uses a custom schema for supplied, authorized sanitized observations; no target discovery, scraping, live threat collection or STIX/TAXII integration.
 
 ## Authenticated ARGUS service (v0.4.0)
