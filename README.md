@@ -1,11 +1,8 @@
-# TabulaIntel
+# ARGUS Intelligence (TabulaIntel)
 
-**Document evidence, separate observations from decisions, create a defensible brief.**
+A local threat-intelligence case workbench for reviewing structured observations, deduplicating evidence, recording analyst decisions and exporting timelines or briefs. Uses Python and SQLite with a custom JSON schema; the included workflow uses fictional records. No target discovery, scraping or live feeds.
 
-Offline case workbench for threat-intelligence training and authorized analyst review.
-This prototype is intentionally local only: no scraping, external feeds, scanning,
-or target discovery. It accepts a documented custom JSON format—not STIX—and stores
-cases and evidence in SQLite. The included inputs are fictional.
+[Open the browser workbench](https://harsh-h4x.github.io/demos/argus/)
 
 ## Quick start
 
