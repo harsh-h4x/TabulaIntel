@@ -19,3 +19,5 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: tabulaintel --db case.db ingest examples/case.json
       - run: tabulaintel --db case.db export LAB-001 --format brief
+      - run: argus-intel --db argus.db ingest examples/argus-report.json
+      - run: argus-intel --db argus.db timeline TRAINING-01 --as-of 2026-12-27T10:00:00Z

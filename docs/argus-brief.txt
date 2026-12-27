@@ -1,0 +1,11 @@
+ARGUS — Defensive Intelligence Brief | TRAINING-01
+Observation and review cutoff: 2026-12-27T10:00:00.000000+00:00
+Reviewed, unexpired observations: 1 / 2
+
+- 2026-12-20T10:00:00.000000+00:00 | low | suspicious-message-reported
+  Source: Fictional security awareness summary (corroborated); analyst confidence 70/100
+  Note: A training user reported a simulated unexpected message.
+  Review: Fictional exercise review
+  Evidence ID: 8dfafc1fadb53f2feb39d5faa0707ff9c0216102ae9e5fdf8be0b87ba0ebb17b
+
+Limitations: source grade, confidence, review identity and expiry are analyst supplied. This is a local review of supplied records, not live threat telemetry or independent attribution.

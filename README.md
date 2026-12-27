@@ -64,3 +64,42 @@ Store authorized input and outputs using organizational data handling procedures
 CV: "Built a local Python/SQLite intelligence-evidence review prototype with bounded
 JSON validation, deduplication, chronological evidence tracking, human review decisions,
 and portable HTML and intelligence-brief exports; demonstrated with synthetic fixtures."
+
+## ARGUS analyst workflow (v0.2.0)
+
+ARGUS extends TabulaIntel without replacing the existing interface. It accepts
+**structured, sanitized defensive observations** from an authorized report summary
+or a fictional exercise, not raw hostile infrastructure, untrusted websites,
+or free-form scraped artifacts. The example uses fictional data only.
+
+```sh
+argus-intel --db argus.db ingest examples/argus-report.json
+argus-intel --db argus.db timeline TRAINING-01 --as-of 2026-12-27T10:00:00Z
+argus-intel --db argus.db review <id> accepted --at 2026-12-26T08:00:00Z --reviewer "Analyst" --rationale "Verified fictional exercise"
+argus-intel --db argus.db brief TRAINING-01 --as-of 2026-12-27T10:00:00Z
+argus-intel --db argus.db events TRAINING-01 --as-of 2026-12-27T10:00:00Z
+```
+
+The ARGUS import contract is a custom JSON object, `schema=argus-observations/1`,
+with opaque uppercase campaign/report IDs, source label and grade, and a
+list of typed observations (UTC-normalized timestamp, expiry, enum category,
+severity, analyst confidence, sanitized note). The input cap is 1 MiB and
+500 observations. Content-based IDs deduplicate observations, while distinct
+source-file digests are retained. Reviews append timestamped decisions, and
+timeline/export respects the specified review cutoff and expiry. The explicit
+cutoff is on supplied observation/review times; it does not establish when
+source history was originally available or provide cryptographic authenticity.
+
+The event command emits a bounded local JSON event list only for accepted,
+nonexpired observations; the summary is generated from the enum and evidence
+references are opaque identifiers. No input note, source label, or coordinates
+are sent in this export. Event schema: schema_version "1", source
+"argus-intelligence", event_id, observed_at, event_type, severity, summary and
+evidence_refs. JSON event files are intended for manual import into authorized
+local tools. No STIX/TAXII compatibility or live feed access is claimed.
+
+Use the evidence timeline and brief for human analysis; source labels/notes
+remain local private input. All scoring, review decisions and expiry values
+are user supplied; the system does not infer attribution, verify identities
+or generate offensive actions. Enterprise access controls, immutable audit,
+source verification, SOC integration and retention policies remain future work.

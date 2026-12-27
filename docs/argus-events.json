@@ -1,0 +1,14 @@
+[
+  {
+    "schema_version": "1",
+    "source": "argus-intelligence",
+    "event_id": "argus-8dfafc1fadb53f2feb39d5faa0707ff9c0216102ae9e5fdf8be0b87ba0ebb17b",
+    "observed_at": "2026-12-20T10:00:00.000000+00:00",
+    "event_type": "suspicious-message-reported",
+    "severity": "low",
+    "summary": "Reviewed defensive observation: suspicious message reported",
+    "evidence_refs": [
+      "argus-evidence-8dfafc1fadb53f2feb39d5faa0707ff9c0216102ae9e5fdf8be0b87ba0ebb17b"
+    ]
+  }
+]
