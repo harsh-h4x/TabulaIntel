@@ -1,0 +1,13 @@
+Synthetic helpdesk account security review
+INTELLIGENCE BRIEF — ANALYST REVIEW
+Case: LAB-001
+Accepted observations: 1 | Pending: 2 | Rejected: 0
+
+Reviewed observations:
+- 2026-12-20T10:00:00+00:00 — Mailbox review: A training user reported an unexpected message.
+  Source: Fictional ticket T01 (corroborated); analyst confidence 75/100
+  Review rationale: Corroborated by fictional ticket; evidence digest: 555ad098c77fa702389a00b9679f86db03946772405f002998d0e140b2d15c43
+
+Limitations: Confidence and source grade are supplied by analysts, not independent probabilities. Review records are not signed or immutable. No live collection or attribution.
+Pending/rejected observations are excluded from the reviewed findings; consult the separate evidence register.
+
