@@ -31,7 +31,7 @@ def fetch_metadata():
     return stamp.astimezone(timezone.utc).isoformat()
 
 def migrate(db):
-    db.execute("CREATE TABLE IF NOT EXISTS argus_publisher (id INTEGER PRIMARY KEY CHECK(id=1), mirror_pushed_at TEXT, checked_at INTEGER,last_success INTEGER,error TEXT,refresh_lease INTEGER)")
+    db.execute("CREATE TABLE IF NOT EXISTS argus_publisher (id INTEGER PRIMARY KEY CHECK(id=1), mirror_pushed_at TEXT, checked_at BIGINT,last_success BIGINT,error TEXT,refresh_lease BIGINT)")
 
 def status(db):
     row=db.execute("SELECT mirror_pushed_at,checked_at,last_success,error FROM argus_publisher WHERE id=1").fetchone()
@@ -46,7 +46,7 @@ def refresh(db,fetcher=fetch_metadata):
     current=int(time.time())
     # Serialize only the refresh lease, never hold database lock over network.
     with db:
-        db.execute("INSERT OR IGNORE INTO argus_publisher(id) VALUES (1)")
+        db.execute("INSERT INTO argus_publisher(id) VALUES (1) ON CONFLICT DO NOTHING")
         changed=db.execute("UPDATE argus_publisher SET refresh_lease=? WHERE id=1 AND (refresh_lease IS NULL OR refresh_lease<=?) AND (checked_at IS NULL OR checked_at<=?)",(current+30,current,current-TTL)).rowcount
     if not changed:return status(db)
     try:

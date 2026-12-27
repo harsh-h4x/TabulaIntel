@@ -140,7 +140,7 @@ sequence of genuine browser screenshots, not continuous video and not live incid
 
 Artifact SHA-256: `8b7ad89d579e99c65a931be6f04a39b14c691a3a78388c9e448507b4aa64e30b`.
 
-## Authenticated ARGUS service (v0.3.1)
+## Authenticated ARGUS service (v0.4.0)
 
 ARGUS includes a durable single-workspace service alongside the existing
 browser-local demo and CLI. Named local accounts have administrator, analyst
@@ -212,5 +212,32 @@ A failed check preserves prior successful metadata visibly marked not current.
 For owner-hosted service deployment use persistent volume storage and TLS in
 front of the container. Stateless function hosting (including Vercel's
 ephemeral filesystem) is **not** a compatible durable SQLite deployment.
-A verified production PostgreSQL migration, real account administration,
-tenant isolation and operational monitoring are future work, not implemented.
+Complete production migration (including copying existing SQLite evidence into a new database), self-service account administration, tenant isolation and operational monitoring are future work.
+
+### Optional PostgreSQL storage and hosting configuration (v0.4.0)
+
+The same service can select PostgreSQL using the optional `postgres` extra.
+Schema initialization is forward-only and serialized with PostgreSQL transaction
+advisory locks; existing SQLite workspaces are unchanged. This does **not**
+automatically copy old SQLite records to PostgreSQL.
+
+Install locally with `python -m pip install '.[postgres]'`. Set a private
+`DATABASE_URL` through the host's secret environment configuration and use
+`argus-service create-user analyst --role analyst` (interactive password prompt).
+The CLI reads the database URL from the environment when `--db` is absent.
+Never put credentials into command-line arguments or commit configuration secrets.
+
+The Vercel-compatible WSGI candidate is `api/index.py`; routing configuration
+is provided in vercel.json. Hosted initialization refuses non-PostgreSQL
+URLs, and requires both `sslmode=verify-full` and `sslrootcert=system`.
+No public backend URL has been deployed or verified. Vercel plan/account and
+database costs are external eligibility and quota questions: this project
+does not provision a database, account or paid service. Verify the selected
+provider's TLS trust, least-privilege database permissions, quotas, data
+retention and HTTPS routing before storing anything other than fictional
+data. See [Vercel Python runtime documentation](https://vercel.com/docs/functions/runtimes/python).
+
+A dedicated hosted CI job runs the actual PostgreSQL adapter against an
+ephemeral test database. It executes login, viewer restrictions, deduplicated
+case ingest, persisted review, cached publisher metadata and logout; no
+production database or real credentials are present in that job.

@@ -7,6 +7,7 @@ import re
 import sqlite3
 import sys
 from .cli import canonical, parse_timestamp as _parse_timestamp, string
+from .storage import open_database,migration_lock
 from datetime import datetime
 
 def parse_timestamp(value):
@@ -24,8 +25,9 @@ def digest(x):
     return hashlib.sha256(canonical(x).encode()).hexdigest()
 
 def db_open(path):
-    db=sqlite3.connect(path); db.row_factory=sqlite3.Row
+    db=open_database(path)
     with db:
+        migration_lock(db,1495031101)
         db.execute("CREATE TABLE IF NOT EXISTS argus_observation (id TEXT PRIMARY KEY,payload TEXT NOT NULL,source_blob TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS argus_receipt (id TEXT,source_blob TEXT,PRIMARY KEY(id,source_blob))")
         db.execute("CREATE TABLE IF NOT EXISTS argus_review (id TEXT,at TEXT,status TEXT,reviewer TEXT,rationale TEXT,PRIMARY KEY(id,at))")
@@ -60,8 +62,8 @@ def import_report(db,path):
     with db:
         for row in rows:
             ident=digest(row)
-            added+=db.execute("INSERT OR IGNORE INTO argus_observation VALUES (?,?,?)",(ident,canonical(row),blob)).rowcount
-            db.execute("INSERT OR IGNORE INTO argus_receipt VALUES (?,?)",(ident,blob))
+            added+=db.execute("INSERT INTO argus_observation VALUES (?,?,?) ON CONFLICT DO NOTHING",(ident,canonical(row),blob)).rowcount
+            db.execute("INSERT INTO argus_receipt VALUES (?,?) ON CONFLICT DO NOTHING",(ident,blob))
     return {"added":added,"duplicates":len(rows)-added,"source_sha256":blob}
 
 def record_review(db, ident, at, status, reviewer, rationale):

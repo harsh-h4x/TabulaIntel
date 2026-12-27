@@ -7,6 +7,7 @@ from urllib.parse import parse_qs
 from wsgiref.simple_server import make_server, WSGIRequestHandler
 from .argus import db_open, import_report, record_review, timeline, events, brief
 from .publisher import migrate as migrate_publisher,status as publisher_status,refresh as publisher_refresh,fetch_metadata
+from .storage import migration_lock
 
 ROLES={"admin","analyst","viewer"}
 ITERATIONS=600_000
@@ -16,15 +17,16 @@ SESSION_TTL=8*3600
 
 def connection(path):
     db=db_open(path)
-    db.execute("PRAGMA busy_timeout=5000")
+    if not getattr(db,"postgres",False):db.execute("PRAGMA busy_timeout=5000")
     with db:
+        migration_lock(db,1495031102)
         db.execute("CREATE TABLE IF NOT EXISTS argus_service_meta (name TEXT PRIMARY KEY,value TEXT NOT NULL)")
         version=db.execute("SELECT value FROM argus_service_meta WHERE name='schema_version'").fetchone()
         if version and version['value']!='1': raise RuntimeError("Unsupported service schema")
         db.execute("CREATE TABLE IF NOT EXISTS argus_users (username TEXT PRIMARY KEY,salt TEXT NOT NULL,verifier TEXT NOT NULL,role TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS argus_sessions (token_hash TEXT PRIMARY KEY,username TEXT NOT NULL,expires INTEGER NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS argus_login_limits (username TEXT PRIMARY KEY,attempts INTEGER NOT NULL,until INTEGER NOT NULL)")
-        db.execute("INSERT OR IGNORE INTO argus_service_meta VALUES ('schema_version','1')")
+        db.execute("CREATE TABLE IF NOT EXISTS argus_sessions (token_hash TEXT PRIMARY KEY,username TEXT NOT NULL,expires BIGINT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS argus_login_limits (username TEXT PRIMARY KEY,attempts INTEGER NOT NULL,until BIGINT NOT NULL)")
+        db.execute("INSERT INTO argus_service_meta VALUES ('schema_version','1') ON CONFLICT DO NOTHING")
         migrate_publisher(db)
     return db
 
@@ -58,7 +60,7 @@ def login(db,user,pw):
         with db:
             count=limit["attempts"]+1 if limit and limit["until"]>now else 1
             until=limit["until"] if limit and limit["until"]>now else now+300
-            db.execute("INSERT OR REPLACE INTO argus_login_limits VALUES (?,?,?)",(name,count,until))
+            db.execute("INSERT INTO argus_login_limits VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET attempts=excluded.attempts,until=excluded.until",(name,count,until))
         return None
     token=secrets.token_urlsafe(32)
     with db:
@@ -162,11 +164,12 @@ class QuietHandler(WSGIRequestHandler):
 def main(argv=None):
     os.umask(0o077)
     p=argparse.ArgumentParser(description="ARGUS authenticated single-workspace service")
-    p.add_argument("--db",required=True)
+    p.add_argument("--db",default=os.getenv("DATABASE_URL"))
     sub=p.add_subparsers(dest="command",required=True)
     u=sub.add_parser("create-user");u.add_argument("username");u.add_argument("--role",required=True,choices=sorted(ROLES))
     s=sub.add_parser("serve");s.add_argument("--host",default="127.0.0.1");s.add_argument("--port",default=8080,type=int)
     a=p.parse_args(argv)
+    if not a.db:p.error("Use --db for a local path or configure DATABASE_URL privately")
     if a.command=="create-user":
         pw=getpass.getpass("Password (12+ characters): ")
         if pw!=getpass.getpass("Confirm password: "):p.error("Password mismatch")
