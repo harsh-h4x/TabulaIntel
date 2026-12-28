@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as temp:
   page.locator("#publisher-refresh").click();expect(page.locator("#publisher-status")).to_contain_text("2026-12-23T19:50:15")
   page.locator("#catalog-refresh").click();expect(page.locator("#catalog-results")).to_contain_text("Total records")
   expect(page.locator("#catalog-results")).to_contain_text("2026-12-23T17:48:01.474500Z")
+  expect(page.locator("#catalog-results")).to_contain_text("Known ransomware-use share of catalog")
+  expect(page.locator("#catalog-results")).to_contain_text("%")
   page.locator("#report").fill(json.dumps(fixture));page.locator("#ingest").click()
   expect(page.locator("#status")).to_contain_text("2 imported")
   page.locator("#timeline").click();expect(page.locator("#rows article")).to_have_count(2)
