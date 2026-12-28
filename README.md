@@ -8,6 +8,14 @@ A threat-intelligence case workbench with a persistent evidence register, authen
 
 No public backend deployment is verified. Input uses a custom schema for supplied, authorized sanitized observations; no target discovery, active scanning, individual catalog-entry enrichment or STIX/TAXII integration.
 
+## Release verification and deployment acceptance
+
+**Verified source baseline (27 December 2026):** [39a47c8c](https://github.com/harsh-h4x/TabulaIntel/commit/39a47c8c043dd08bfe82cca1b1691540314369c3) · [CI run 52124501276](https://github.com/harsh-h4x/TabulaIntel/actions/runs/52124501276). 7/7 jobs passed: four Python OS/version jobs, browser model, rendered Chromium and PostgreSQL service integration.
+
+**Hosted acceptance gate:** Select an owner-authorized host with PostgreSQL verified TLS and privately configured owner bootstrap. The existing static demo is not the authenticated service. Verify sign-in and role separation, synthetic evidence ingestion/deduplication, independent review and export, persistence after reload, and the aggregate catalog freshness display. Public deployment and owner configuration remain unverified.
+
+Source verification, static demonstration and a deployed authenticated backend are different milestones. The successful CI used ephemeral test infrastructure, not a production tenant.
+
 ## Authenticated ARGUS service (v0.4.0)
 
 [Verified v0.4.1 CI](https://github.com/harsh-h4x/TabulaIntel/actions/runs/52102558021): seven jobs passed, including PostgreSQL integration and service access checks.
