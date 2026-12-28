@@ -15,6 +15,10 @@ $("events").onclick=()=>download("/api/events","argus-events.json","application/
 async function publisher(refresh){try{const x=await api(refresh?"/api/publisher/refresh":"/api/publisher",refresh?"POST":"GET",refresh?{}:undefined);$("publisher-status").textContent=(x.mirror_pushed_at?"Mirror push: "+x.mirror_pushed_at+" | ":"")+"Last check: "+(x.checked_at||"Never")+" | Last success: "+(x.last_success_at||"Never")+" | "+(x.error|| (x.fresh?"Recent successful check":"Not current"))+". "+x.semantics}catch(e){$("publisher-status").textContent=e.message}}
 $("publisher").onclick=()=>publisher(false);$("publisher-refresh").onclick=()=>publisher(true);
 
+function ratioLabel(count,total){
+ if(!Number.isSafeInteger(count)||!Number.isSafeInteger(total)||total<=0||count<0||count>total)return "Not comparable";
+ return (100*count/total).toFixed(1)+"%";
+}
 async function catalog(refresh){
  try{
   const x=await api(refresh?"/api/catalog/refresh":"/api/catalog",refresh?"POST":"GET",refresh?{}:undefined);
@@ -25,7 +29,7 @@ async function catalog(refresh){
    for(const [label,value] of [
     ["Catalog release",m.released_at],["Total records",m.total],["Added 0–30 days before release",a["0_to_30_days"]],
     ["Added 31–90 days before release",a["31_to_90_days"]],["Added 91–365 days before release",a["91_to_365_days"]],
-    ["Added over 365 days before release",a.over_365_days],["Known ransomware use",r.known],["Ransomware use unknown",r.unknown]
+    ["Added over 365 days before release",a.over_365_days],["Known ransomware use",r.known],["Ransomware use unknown",r.unknown],["Known ransomware-use share of catalog",ratioLabel(r.known,m.total)],["Unknown ransomware-use share of catalog",ratioLabel(r.unknown,m.total)],["Share included over 365 days before release",ratioLabel(a.over_365_days,m.total)]
    ])$("catalog-results").append(node("dt",label),node("dd",String(value)));
   }
  }catch(e){$("catalog-results").replaceChildren();$("catalog-status").textContent=e.message}
