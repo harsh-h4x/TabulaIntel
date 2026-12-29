@@ -1,0 +1,40 @@
+name: Distribution acceptance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - name: Install into clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/consumer"
+          "$RUNNER_TEMP/consumer/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/consumer/bin/python" -m pip check
+      - name: Verify installed command entry points
+        run: |
+          cd "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/consumer/bin:$PATH"
+          tabulaintel --db case.db ingest "$GITHUB_WORKSPACE/examples/case.json"
+          tabulaintel --db case.db export LAB-001 --format brief > brief.txt
+          test -s brief.txt
+          argus-intel --db argus.db ingest "$GITHUB_WORKSPACE/examples/argus-report.json"
+          argus-intel --db argus.db timeline TRAINING-01 --as-of 2026-12-27T10:00:00Z
+          argus-service --help
+      - name: Verify installed web service in Chromium
+        run: |
+          "$RUNNER_TEMP/consumer/bin/python" -m pip install playwright==1.58.0 Pillow==12.1.1
+          "$RUNNER_TEMP/consumer/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/consumer/bin/python" tests/service_browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabulaintel-verified-distribution
+          path: dist/
+          if-no-files-found: error
